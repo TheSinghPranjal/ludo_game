@@ -7,7 +7,7 @@ import '../../core/debug_log.dart';
 import '../../services/ads/ads_bootstrap.dart';
 import '../../services/ads/ad_policy.dart';
 
-/// Full-width anchored adaptive banner.
+/// Full-width adaptive banner, at most [AdPolicy.bannerMaxHeight] tall.
 ///
 /// The slot keeps its height while a creative loads or a retry is pending,
 /// so the game layout does not jump and the ad never draws on top of it.
@@ -78,14 +78,13 @@ class _AnchoredBannerAdState extends State<AnchoredBannerAd> {
     await adsBootstrap.prepare();
     if (!mounted || requestId != _requestId) return;
 
-    var size = AdSize(width: width, height: _reservedSize?.height ?? 50);
-    try {
-      final adaptive = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
-      if (adaptive != null) size = adaptive;
-    } catch (error) {
-      debugLog('anchored banner size failed', {'error': error.toString()});
-    }
-    if (!mounted || requestId != _requestId) return;
+    // Full width, but capped in height: the large anchored size took about
+    // 15% of a phone screen and crowded the board. The real height is only
+    // known after load (see [_onLoaded]).
+    final size = AdSize.getInlineAdaptiveBannerAdSize(
+      width,
+      AdPolicy.bannerMaxHeight,
+    );
 
     late final BannerAd banner;
     banner = BannerAd(
@@ -107,8 +106,9 @@ class _AnchoredBannerAdState extends State<AnchoredBannerAd> {
       ),
     );
 
+    // The inline size reports height 0 until it loads, so keep the slot's
+    // current height reserved meanwhile.
     _banner = banner;
-    _reservedSize = size;
     if (mounted) setState(() {});
 
     try {
@@ -124,7 +124,7 @@ class _AnchoredBannerAdState extends State<AnchoredBannerAd> {
       await banner.dispose();
       return;
     }
-    var size = banner.size;
+    var size = _reservedSize ?? AdSize(width: _width, height: 50);
     try {
       final platformSize = await banner.getPlatformAdSize();
       if (platformSize != null && platformSize.height > 0) {

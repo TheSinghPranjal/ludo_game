@@ -36,6 +36,11 @@ abstract final class AdPolicy {
   static const iosInterstitialTestUnitId =
       'ca-app-pub-3940256099942544/4411468910';
 
+  /// Tallest banner allowed, in logical pixels.
+  ///
+  /// Close to a standard 50-pt phone banner, so the board keeps its room.
+  static const bannerMaxHeight = 60;
+
   static const retryInitial = Duration(seconds: 2);
   static const retryMax = Duration(seconds: 60);
 
