@@ -9,6 +9,7 @@ import 'screens/multiplayer/local_multiplayer_screen.dart';
 import 'screens/result/result_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'screens/splash/splash_screen.dart';
+import 'screens/widgets/game_banner_host.dart';
 
 class LudoApp extends StatelessWidget {
   const LudoApp({super.key});
@@ -27,6 +28,9 @@ class LudoApp extends StatelessWidget {
         scaffoldBackgroundColor: AppColors.background,
         fontFamily: AppFonts.ui,
       ),
+      builder: (context, child) {
+        return GameBannerHost(child: child ?? const SizedBox.shrink());
+      },
       initialRoute: '/',
       routes: {
         '/': (_) => const SplashScreen(),
