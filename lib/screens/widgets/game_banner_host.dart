@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../services/ads/banner_ad_policy.dart';
+import '../../services/ads/ad_policy.dart';
 import 'anchored_banner_ad.dart';
 
 /// Pins a banner under [child] for every route.
@@ -23,7 +23,7 @@ class GameBannerHost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showBanner = banner != null || BannerAdPolicy.mobileAdsSupported;
+    final showBanner = banner != null || AdPolicy.mobileAdsSupported;
     if (!showBanner) return child;
 
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;

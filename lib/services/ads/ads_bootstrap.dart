@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../core/debug_log.dart';
-import 'banner_ad_policy.dart';
+import 'ad_policy.dart';
 
 /// Starts the Mobile Ads SDK at process startup.
 ///
@@ -68,7 +68,7 @@ class AdsBootstrap {
 
 /// Production bootstrap used by [main] and the banner.
 final AdsBootstrap adsBootstrap = AdsBootstrap(
-  supported: BannerAdPolicy.mobileAdsSupported,
+  supported: AdPolicy.mobileAdsSupported,
   requestConsent: requestUmpConsent,
   initializeSdk: () async {
     await MobileAds.instance.initialize();

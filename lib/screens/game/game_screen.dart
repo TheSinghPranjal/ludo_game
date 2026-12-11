@@ -8,6 +8,7 @@ import '../../domain/models/player_color.dart';
 import '../../domain/models/player_state.dart';
 import '../../game/ludo_game.dart';
 import '../../networking/protocol/messages.dart';
+import '../../services/ads/interstitial_ads.dart';
 import '../../state/providers/session_provider.dart';
 import '../../state/session_state.dart';
 import '../widgets/dice_widget.dart';
@@ -70,6 +71,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     // Let the winning token finish its walk home first.
     await _game.settled;
     await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (!mounted ||
+        ref.read(sessionProvider).game?.status != GameStatus.finished) {
+      _resultShown = false;
+      return;
+    }
+    // Only a finished match reaches this path. Quitting and a host disconnect
+    // return to the menu instead, so they do not show an interstitial.
+    await ref.read(interstitialAdsProvider).showIfReady();
     if (!mounted ||
         ref.read(sessionProvider).game?.status != GameStatus.finished) {
       _resultShown = false;

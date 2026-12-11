@@ -5,7 +5,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../core/debug_log.dart';
 import '../../services/ads/ads_bootstrap.dart';
-import '../../services/ads/banner_ad_policy.dart';
+import '../../services/ads/ad_policy.dart';
 
 /// Full-width anchored adaptive banner.
 ///
@@ -89,7 +89,7 @@ class _AnchoredBannerAdState extends State<AnchoredBannerAd> {
 
     late final BannerAd banner;
     banner = BannerAd(
-      adUnitId: BannerAdPolicy.bannerUnitId(),
+      adUnitId: AdPolicy.bannerUnitId(),
       size: size,
       request: const AdRequest(),
       listener: BannerAdListener(
@@ -167,7 +167,7 @@ class _AnchoredBannerAdState extends State<AnchoredBannerAd> {
     if (!mounted || requestId != _requestId) return;
 
     _failures += 1;
-    final delay = BannerAdPolicy.retryDelay(_failures);
+    final delay = AdPolicy.retryDelay(_failures);
     debugLog('banner retry scheduled', {
       'attempt': _failures,
       'retryInMs': delay.inMilliseconds,
