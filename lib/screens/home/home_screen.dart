@@ -9,12 +9,17 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // On short screens the logo and spacing shrink and the feature strip goes,
+    // so the artwork keeps its room.
+    final compact = media.size.height - media.padding.vertical < 660;
+    final buttonGap = SizedBox(height: compact ? 10 : 16);
     return GameBackground(
       child: SafeArea(
         child: Column(
           children: [
-            const SizedBox(height: 28),
-            const LudoLogo(size: 80),
+            SizedBox(height: compact ? 10 : 28),
+            LudoLogo(size: compact ? 60 : 80),
             // Board, pawns and dice, centred in whatever space is left.
             Expanded(
               child: Center(
@@ -40,14 +45,14 @@ class HomeScreen extends StatelessWidget {
                     chevron: true,
                     onPressed: () => Navigator.pushNamed(context, '/hotseat'),
                   ),
-                  const SizedBox(height: 16),
+                  buttonGap,
                   GoldButton(
                     label: 'WI-FI MULTIPLAYER',
                     icon: Icons.wifi_tethering,
                     chevron: true,
                     onPressed: () => Navigator.pushNamed(context, '/local'),
                   ),
-                  const SizedBox(height: 16),
+                  buttonGap,
                   GoldButton(
                     label: 'SETTINGS',
                     icon: Icons.settings,
@@ -57,9 +62,8 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 28),
-            const _FeatureRow(),
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 12 : 28),
+            if (!compact) ...const [_FeatureRow(), SizedBox(height: 16)],
           ],
         ),
       ),

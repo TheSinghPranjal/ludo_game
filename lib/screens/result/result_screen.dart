@@ -66,9 +66,27 @@ class _ResultScreenState extends ConsumerState<ResultScreen>
     final standings = game == null ? <PlayerState>[] : _standings(game);
 
     final media = MediaQuery.of(context);
-    final compact = media.size.height - media.padding.vertical < 720;
+    final usable = media.size.height - media.padding.vertical;
+    final compact = usable < 720;
+    final tight = usable < 600;
     final bannerIn = _interval(0, 0.4, Curves.easeOutBack);
     final trophyIn = _interval(0.15, 0.8, Curves.elasticOut);
+
+    final playAgain = GoldButton(
+      label: 'Play Again',
+      icon: Icons.refresh_rounded,
+      onPressed: () => _playAgain(session),
+    );
+    final exit = GoldButton(
+      label: 'Exit',
+      icon: Icons.home_rounded,
+      onPressed: () async {
+        await ref.read(sessionProvider.notifier).leave();
+        if (context.mounted) {
+          Navigator.popUntil(context, (r) => r.isFirst);
+        }
+      },
+    );
 
     return GameBackground(
       child: Stack(
@@ -84,7 +102,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen>
             child: Column(
               children: [
                 SizedBox(height: compact ? 4 : 12),
-                LudoLogo(size: compact ? 36 : 48),
+                LudoLogo(size: tight ? 28 : (compact ? 36 : 48)),
                 SizedBox(height: compact ? 2 : 8),
                 ScaleTransition(
                   scale: bannerIn,
@@ -111,7 +129,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen>
                         _StandingsPanel(
                           standings: standings,
                           winnerId: game?.winnerId,
-                          compact: compact,
+                          rowHeight: tight ? 40 : (compact ? 50 : 60),
                           rowIn: (i) => _interval(
                             (0.45 + i * 0.1).clamp(0, 0.8),
                             (0.75 + i * 0.1).clamp(0, 1),
@@ -119,22 +137,20 @@ class _ResultScreenState extends ConsumerState<ResultScreen>
                           ),
                         ),
                       SizedBox(height: compact ? 14 : 24),
-                      GoldButton(
-                        label: 'Play Again',
-                        icon: Icons.refresh_rounded,
-                        onPressed: () => _playAgain(session),
-                      ),
-                      SizedBox(height: compact ? 10 : 14),
-                      GoldButton(
-                        label: 'Exit',
-                        icon: Icons.home_rounded,
-                        onPressed: () async {
-                          await ref.read(sessionProvider.notifier).leave();
-                          if (context.mounted) {
-                            Navigator.popUntil(context, (r) => r.isFirst);
-                          }
-                        },
-                      ),
+                      // Side by side when there is no height for two rows.
+                      if (tight)
+                        Row(
+                          children: [
+                            Expanded(child: playAgain),
+                            const SizedBox(width: 10),
+                            Expanded(child: exit),
+                          ],
+                        )
+                      else ...[
+                        playAgain,
+                        SizedBox(height: compact ? 10 : 14),
+                        exit,
+                      ],
                       SizedBox(height: compact ? 10 : 20),
                     ],
                   ),
@@ -178,13 +194,13 @@ class _StandingsPanel extends StatelessWidget {
   const _StandingsPanel({
     required this.standings,
     required this.winnerId,
-    required this.compact,
+    required this.rowHeight,
     required this.rowIn,
   });
 
   final List<PlayerState> standings;
   final String? winnerId;
-  final bool compact;
+  final double rowHeight;
   final Animation<double> Function(int index) rowIn;
 
   @override
@@ -213,7 +229,7 @@ class _StandingsPanel extends StatelessWidget {
                 player: player,
                 place: player.rank ?? i + 1,
                 isWinner: player.playerId == winnerId,
-                height: compact ? 50 : 60,
+                height: rowHeight,
               ),
             ),
           ],

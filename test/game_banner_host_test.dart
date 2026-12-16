@@ -54,7 +54,7 @@ void main() {
         ),
       ),
     );
-    expect(tester.getSize(find.byKey(screenKey)).height, 750);
+    expect(tester.getSize(find.byKey(screenKey)).height, 742);
 
     tester.view.viewInsets = const FakeViewPadding(bottom: 280);
     await tester.pump();
@@ -69,7 +69,7 @@ void main() {
 
     tester.view.viewInsets = FakeViewPadding.zero;
     await tester.pump();
-    expect(tester.getSize(find.byKey(screenKey)).height, 750);
+    expect(tester.getSize(find.byKey(screenKey)).height, 742);
   });
 
   testWidgets('the banner host wraps every route', (tester) async {

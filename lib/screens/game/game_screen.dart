@@ -194,19 +194,38 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final currentId = game?.currentPlayerId;
     // Pass-and-play has no fixed "you"; every seat is on this device.
     final localId = session.isPassAndPlay ? null : session.localPlayerId;
-    // Laid out for a ~763pt-tall safe area; shorter screens shrink the
-    // header and dice so the board keeps most of the space.
+    // The board gets its full-width size first; everything around it shares
+    // the height that is left.
     final media = MediaQuery.of(context);
     final usable = media.size.height - media.padding.vertical;
-    final chromeScale = ((usable - 400) / 363).clamp(0.6, 1.0);
+    final boardHeight = (media.size.width - 20) / LudoFlameGame.aspectRatio;
+    final spare = usable - boardHeight;
+    // Two HUD rows and paddings take 158; the header and dice take 254 at
+    // full scale.
+    final fitScale = (spare - 158) / 254;
+    // No height for the full controls: drop the logo and put the bottom
+    // players beside the dice. The header's back button still leaves the game.
+    final compact = fitScale < 0.6;
+    final chromeScale = compact ? 0.55 : fitScale.clamp(0.6, 1.0);
+    final compactHudHeight =
+        (spare - _GameHeader.compactHeight - DiceWidget.size.height * 0.55 - 2)
+            .clamp(48.0, 76.0);
+
+    Widget hudCard(PlayerColor color, {required bool top}) => SizedBox(
+      height: compact ? compactHudHeight : null,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: _hudOrGap(
+          players[color],
+          isTurn: currentId != null && players[color]?.playerId == currentId,
+          isLocal:
+              players[color] != null && players[color]!.playerId == localId,
+          pointerDown: top,
+        ),
+      ),
+    );
 
     Widget hudRow(PlayerColor left, PlayerColor right, {required bool top}) {
-      Widget card(PlayerColor color) => _hudOrGap(
-        players[color],
-        isTurn: currentId != null && players[color]?.playerId == currentId,
-        isLocal: players[color] != null && players[color]!.playerId == localId,
-        pointerDown: top,
-      );
       return Padding(
         padding: EdgeInsets.fromLTRB(12, 0, 12, top ? 0 : 4),
         child: Row(
@@ -214,7 +233,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           crossAxisAlignment: top
               ? CrossAxisAlignment.end
               : CrossAxisAlignment.start,
-          children: [card(left), card(right)],
+          children: [
+            Flexible(child: hudCard(left, top: top)),
+            Flexible(child: hudCard(right, top: top)),
+          ],
         ),
       );
     }
@@ -234,6 +256,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 children: [
                   _GameHeader(
                     scale: chromeScale,
+                    compact: compact,
                     turn: turn,
                     currentName: game?.currentPlayer?.name,
                     onBack: _confirmLeave,
@@ -251,17 +274,23 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       ),
                     ),
                   ),
-                  hudRow(PlayerColor.red, PlayerColor.blue, top: false),
+                  if (!compact)
+                    hudRow(PlayerColor.red, PlayerColor.blue, top: false),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 2),
                     child: Row(
                       children: [
                         Expanded(
-                          child: GoldButton(
-                            label: 'Leave',
-                            icon: Icons.arrow_back_rounded,
-                            onPressed: _confirmLeave,
-                          ),
+                          child: compact
+                              ? Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: hudCard(PlayerColor.red, top: false),
+                                )
+                              : GoldButton(
+                                  label: 'Leave',
+                                  icon: Icons.arrow_back_rounded,
+                                  onPressed: _confirmLeave,
+                                ),
                         ),
                         const SizedBox(width: 2),
                         ValueListenableBuilder<bool>(
@@ -284,12 +313,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                         ),
                         const SizedBox(width: 2),
                         Expanded(
-                          child: GoldButton(
-                            label: 'Menu',
-                            icon: Icons.menu_rounded,
-                            onPressed: () =>
-                                setState(() => _menuOpen = !_menuOpen),
-                          ),
+                          child: compact
+                              ? Align(
+                                  alignment: Alignment.centerRight,
+                                  child: hudCard(PlayerColor.blue, top: false),
+                                )
+                              : GoldButton(
+                                  label: 'Menu',
+                                  icon: Icons.menu_rounded,
+                                  onPressed: () =>
+                                      setState(() => _menuOpen = !_menuOpen),
+                                ),
                         ),
                       ],
                     ),
@@ -398,6 +432,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 class _GameHeader extends ConsumerWidget {
   const _GameHeader({
     required this.scale,
+    required this.compact,
     required this.turn,
     required this.currentName,
     required this.onBack,
@@ -410,11 +445,16 @@ class _GameHeader extends ConsumerWidget {
   final VoidCallback onSettings;
   final double scale;
 
+  /// Drops the logo and puts the turn pill between the buttons.
+  final bool compact;
+
+  static const compactHeight = 48.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final soundOn = ref.watch(soundEnabledProvider);
     return SizedBox(
-      height: 136 * scale,
+      height: compact ? compactHeight : 136 * scale,
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
@@ -454,11 +494,25 @@ class _GameHeader extends ConsumerWidget {
               ],
             ),
           ),
-          Positioned(
-            top: 6 * scale,
-            child: LudoLogo(size: 62 * scale),
-          ),
-          if (currentName != null)
+          if (!compact)
+            Positioned(
+              top: 6 * scale,
+              child: LudoLogo(size: 62 * scale),
+            ),
+          if (currentName != null && compact)
+            Positioned(
+              left: 66,
+              right: 104,
+              top: 4,
+              height: 42,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _TurnPill(turn: turn, name: currentName!),
+                ),
+              ),
+            )
+          else if (currentName != null)
             Positioned(
               top: 104 * scale,
               child: _TurnPill(turn: turn, name: currentName!),

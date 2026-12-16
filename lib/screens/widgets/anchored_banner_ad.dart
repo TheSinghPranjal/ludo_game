@@ -9,8 +9,8 @@ import '../../services/ads/ad_policy.dart';
 
 /// Full-width adaptive banner, at most [AdPolicy.bannerMaxHeight] tall.
 ///
-/// The slot keeps its height while a creative loads or a retry is pending,
-/// so the game layout does not jump and the ad never draws on top of it.
+/// The slot is always [AdPolicy.bannerMaxHeight] tall, whatever the creative's
+/// height, so buttons never move under the player's finger when an ad loads.
 /// A failed load is retried with exponential backoff until one succeeds.
 class AnchoredBannerAd extends StatefulWidget {
   const AnchoredBannerAd({super.key});
@@ -106,8 +106,6 @@ class _AnchoredBannerAdState extends State<AnchoredBannerAd> {
       ),
     );
 
-    // The inline size reports height 0 until it loads, so keep the slot's
-    // current height reserved meanwhile.
     _banner = banner;
     if (mounted) setState(() {});
 
@@ -189,11 +187,11 @@ class _AnchoredBannerAdState extends State<AnchoredBannerAd> {
       color: _placeholder,
       child: SizedBox(
         width: double.infinity,
-        height: reserved.height.toDouble(),
+        height: AdPolicy.bannerMaxHeight.toDouble(),
         child: banner == null
             ? null
             : Align(
-                alignment: Alignment.bottomCenter,
+                alignment: Alignment.center,
                 child: SizedBox(
                   width: reserved.width.toDouble(),
                   height: reserved.height.toDouble(),

@@ -10,10 +10,19 @@ import 'anchored_banner_ad.dart';
 /// lay out above the banner. Bottom safe-area padding is taken by the banner
 /// slot, and removed from [child], so screens do not pad twice.
 ///
+/// [child] also sees a [MediaQuery] size without the banner, so screens that
+/// adapt to the screen height adapt to the height they really have.
+///
 /// While the keyboard is open the banner stays loaded but takes no space,
 /// so text fields can use the room.
 class GameBannerHost extends StatelessWidget {
   const GameBannerHost({super.key, required this.child, this.banner});
+
+  /// Space between the app's controls and the ad, so a missed tap on a button
+  /// does not open the ad.
+  static const gap = 8.0;
+
+  static const _background = Color(0xFF0A2566);
 
   final Widget child;
 
@@ -33,16 +42,29 @@ class GameBannerHost extends StatelessWidget {
           child: MediaQuery.removePadding(
             context: context,
             removeBottom: true,
-            child: child,
+            child: LayoutBuilder(
+              builder: (context, constraints) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(size: constraints.biggest),
+                child: child,
+              ),
+            ),
           ),
         ),
         Offstage(
           offstage: keyboardOpen,
-          child: SafeArea(
-            top: false,
-            left: false,
-            right: false,
-            child: banner ?? const AnchoredBannerAd(),
+          child: ColoredBox(
+            color: _background,
+            child: SafeArea(
+              top: false,
+              left: false,
+              right: false,
+              child: Padding(
+                padding: const EdgeInsets.only(top: gap),
+                child: banner ?? const AnchoredBannerAd(),
+              ),
+            ),
           ),
         ),
       ],
