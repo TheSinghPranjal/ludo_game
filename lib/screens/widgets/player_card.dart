@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants.dart';
 import '../../domain/models/player_color.dart';
 import '../../domain/models/player_state.dart';
+import '../result/victory_art.dart' show ordinalSuffix;
 import 'ludo_logo.dart';
 
 class PlayerHudCard extends StatelessWidget {
@@ -29,9 +30,12 @@ class PlayerHudCard extends StatelessWidget {
   static const crownSpace = 16.0;
   static const pointerSize = Size(16, 8);
 
+  static String _placeLabel(int place) => '$place${ordinalSuffix(place)} place';
+
   @override
   Widget build(BuildContext context) {
     final color = AppColors.of(player.color);
+    final place = player.rank;
     final showPointer = isTurn && pointerTowardBoard;
     final pointer = SizedBox.fromSize(
       size: pointerSize,
@@ -123,6 +127,8 @@ class PlayerHudCard extends StatelessWidget {
                   _StableLabel(
                     current: isTurn
                         ? (isLocal ? 'Your turn' : 'Playing')
+                        : place != null
+                        ? _placeLabel(place)
                         : player.isConnected
                         ? player.color.displayName
                         : 'Away',
@@ -130,6 +136,8 @@ class PlayerHudCard extends StatelessWidget {
                       isLocal ? 'Your turn' : 'Playing',
                       player.color.displayName,
                       'Away',
+                      for (var i = 1; i <= BoardConstants.maxPlayers; i++)
+                        _placeLabel(i),
                     ],
                     style: AppFonts.uiStyle(
                       size: 12.5,

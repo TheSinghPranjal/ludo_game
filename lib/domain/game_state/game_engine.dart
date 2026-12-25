@@ -169,6 +169,12 @@ class GameEngine {
     );
     if (state.status == GameStatus.active &&
         !connected &&
+        next.finishedOrder.isNotEmpty &&
+        GameRules.activeRacers(next).isEmpty) {
+      // Everyone still playing has left; nobody can take the next turn.
+      next = _finishGame(next);
+    } else if (state.status == GameStatus.active &&
+        !connected &&
         state.currentPlayerId == playerId) {
       next = _advanceTurn(next, reason: 'disconnect').state;
     }
@@ -430,36 +436,24 @@ class GameEngine {
 
     if (GameRules.isWinner(next, playerId)) {
       final order = [...state.finishedOrder, playerId];
-      final remaining =
-          next.players
-              .where((p) => !order.contains(p.playerId))
-              .map((p) => p.playerId)
-              .toList()
-            ..sort(
-              (a, b) => GameRules.progressOf(
-                next,
-                b,
-              ).compareTo(GameRules.progressOf(next, a)),
-            );
-      final standings = [...order, ...remaining];
-      final players = [
-        for (final p in next.players)
-          p.copyWith(rank: standings.indexOf(p.playerId) + 1),
-      ];
-      next = next
-          .copyWith(
-            status: GameStatus.finished,
-            phase: TurnPhase.finished,
-            winnerId: playerId,
-            finishedOrder: standings,
-            players: players,
-            currentPlayerId: playerId,
-          )
-          .bumped();
-      events
-        ..add(PlayerWonEvent(playerId))
-        ..add(GameFinishedEvent(playerId));
-      return EngineResult(state: next, events: events);
+      next = _updatePlayer(
+        next.copyWith(finishedOrder: order, winnerId: order.first),
+        playerId,
+        (p) => p.copyWith(rank: order.length),
+      );
+      events.add(PlayerWonEvent(playerId));
+      // Play on for the remaining places until only one player is left.
+      if (GameRules.activeRacers(next).length <= 1) {
+        next = _finishGame(next);
+        events.add(GameFinishedEvent(next.winnerId!));
+        return EngineResult(state: next, events: events);
+      }
+      // A finished player has nothing left to move, so no extra roll.
+      final advanced = _advanceTurn(next, reason: 'player_finished');
+      return EngineResult(
+        state: advanced.state,
+        events: [...events, ...advanced.events],
+      );
     }
 
     final extra = GameRules.grantsExtraTurn(
@@ -598,6 +592,43 @@ class GameEngine {
           forfeitedSixes: false,
           turnTimerSecondsRemaining: TimingConstants.turnTimerSeconds,
           lastTurnWasAutoPlayed: false,
+        )
+        .bumped();
+  }
+
+  /// Ends the match, placing everyone who has not finished behind those who
+  /// have: connected players first, then by progress around the board.
+  GameState _finishGame(GameState state) {
+    final remaining =
+        state.players
+            .where((p) => !state.finishedOrder.contains(p.playerId))
+            .toList()
+          ..sort((a, b) {
+            final aActive = a.isConnected || a.isAi;
+            final bActive = b.isConnected || b.isAi;
+            if (aActive != bActive) {
+              return aActive ? -1 : 1;
+            }
+            return GameRules.progressOf(
+              state,
+              b.playerId,
+            ).compareTo(GameRules.progressOf(state, a.playerId));
+          });
+    final standings = [
+      ...state.finishedOrder,
+      for (final p in remaining) p.playerId,
+    ];
+    return state
+        .copyWith(
+          status: GameStatus.finished,
+          phase: TurnPhase.finished,
+          validMoves: const [],
+          winnerId: standings.first,
+          finishedOrder: standings,
+          players: [
+            for (final p in state.players)
+              p.copyWith(rank: standings.indexOf(p.playerId) + 1),
+          ],
         )
         .bumped();
   }

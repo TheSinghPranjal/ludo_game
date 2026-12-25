@@ -16,6 +16,7 @@ import '../widgets/game_background.dart';
 import '../widgets/game_dialog.dart';
 import '../widgets/ludo_logo.dart';
 import '../widgets/player_card.dart';
+import '../result/victory_art.dart' show ordinalSuffix;
 
 class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key});
@@ -143,6 +144,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           case TurnAutoPlayedMessage(:final playerId):
             final player = next.game?.playerById(playerId);
             _showBanner('Time up! Auto-played for ${player?.name ?? 'player'}');
+          case PlayerWonMessage(:final playerId)
+              when next.game?.status == GameStatus.active:
+            final player = next.game?.playerById(playerId);
+            final rank = player?.rank ?? 1;
+            _showBanner(
+              '${player?.name ?? 'Player'} finished '
+              '$rank${ordinalSuffix(rank)}!',
+            );
           case TurnChangedMessage(reason: 'home', :final playerId):
             final player = next.game?.playerById(playerId);
             _showBanner('Token home! ${player?.name ?? 'Player'} rolls again');

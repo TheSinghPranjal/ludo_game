@@ -519,6 +519,93 @@ void main() {
       expect(result.events.whereType<PlayerWonEvent>(), isNotEmpty);
     });
 
+    /// Every seat has three tokens home and one a single step away.
+    GameState fourPlayerRace(GameEngine engine) {
+      var state = _lobby(engine);
+      for (final (id, color) in [
+        ('b', PlayerColor.blue),
+        ('r', PlayerColor.red),
+      ]) {
+        state = engine.addPlayer(state, _player(id: id, color: color));
+      }
+      state = engine.startGame(state).state;
+      return state.copyWith(
+        tokens: [
+          for (final p in state.players)
+            for (var i = 0; i < 4; i++)
+              _token(
+                '${p.color.name}_$i',
+                p.playerId,
+                p.color,
+                i == 0
+                    ? const BoardPosition.homePath(4)
+                    : const BoardPosition.home(),
+              ),
+        ],
+      );
+    }
+
+    EngineResult finishCurrent(GameEngine engine, GameState state) {
+      final id = state.currentPlayerId!;
+      final rolled = engine.rollDice(state, id).state;
+      return engine.moveToken(rolled, id, rolled.validMoves.single);
+    }
+
+    test('four-player game ends only after three players finish', () {
+      final engine = _engine([1, 1, 1]);
+      var result = finishCurrent(engine, fourPlayerRace(engine));
+      expect(result.state.status, GameStatus.active);
+      expect(result.state.winnerId, 'g');
+      expect(result.state.finishedOrder, ['g']);
+      expect(result.state.playerById('g')!.rank, 1);
+      expect(result.state.currentPlayerId, 'y');
+      expect(result.events.whereType<PlayerWonEvent>(), hasLength(1));
+      expect(result.events.whereType<GameFinishedEvent>(), isEmpty);
+
+      result = finishCurrent(engine, result.state);
+      expect(result.state.status, GameStatus.active);
+      expect(result.state.currentPlayerId, 'b');
+
+      result = finishCurrent(engine, result.state);
+      expect(result.state.status, GameStatus.finished);
+      expect(result.state.winnerId, 'g');
+      expect(result.state.finishedOrder, ['g', 'y', 'b', 'r']);
+      expect(result.state.players.map((p) => p.rank), [1, 2, 3, 4]);
+      expect(result.events.whereType<GameFinishedEvent>().single.winnerId, 'g');
+    });
+
+    test('finished players are skipped when the turn comes round', () {
+      final engine = _engine([1, 2, 2, 2]);
+      var state = finishCurrent(engine, fourPlayerRace(engine)).state;
+      for (final id in ['y', 'b', 'r']) {
+        expect(state.currentPlayerId, id);
+        state = engine.rollDice(state, id).state;
+      }
+      expect(state.currentPlayerId, 'y');
+    });
+
+    test('disconnected players do not keep a decided game running', () {
+      final engine = _engine([1, 1]);
+      var state = engine.markConnected(fourPlayerRace(engine), 'b', false);
+      state = finishCurrent(engine, state).state;
+      expect(state.status, GameStatus.active);
+      state = finishCurrent(engine, state).state;
+      expect(state.status, GameStatus.finished);
+      expect(state.finishedOrder, ['g', 'y', 'r', 'b']);
+    });
+
+    test('game ends if every unfinished player leaves', () {
+      final engine = _engine([1]);
+      var state = finishCurrent(engine, fourPlayerRace(engine)).state;
+      state = engine.markConnected(state, 'y', false);
+      state = engine.markConnected(state, 'b', false);
+      expect(state.status, GameStatus.active);
+      expect(state.currentPlayerId, 'r');
+      state = engine.markConnected(state, 'r', false);
+      expect(state.status, GameStatus.finished);
+      expect(state.winnerId, 'g');
+    });
+
     GameState homeRun(GameEngine engine, BoardPosition from) {
       final state = _started(engine);
       return state.copyWith(

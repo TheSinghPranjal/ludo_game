@@ -113,11 +113,18 @@ abstract final class GameRules {
     return total;
   }
 
+  /// Players who can still take turns: present and not yet finished.
+  static List<PlayerState> activeRacers(GameState state) => [
+    for (final p in state.players)
+      if ((p.isConnected || p.isAi) &&
+          !state.finishedOrder.contains(p.playerId))
+        p,
+  ];
+
+  /// Next color clockwise that still has a turn to take; finished players are
+  /// skipped.
   static PlayerColor? nextOccupiedColor(GameState state, PlayerColor current) {
-    final occupied = state.players
-        .where((p) => p.isConnected || p.isAi)
-        .map((p) => p.color)
-        .toSet();
+    final occupied = activeRacers(state).map((p) => p.color).toSet();
     if (occupied.isEmpty) {
       return null;
     }

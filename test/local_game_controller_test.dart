@@ -5,6 +5,7 @@ import 'package:ludo_game/core/constants.dart';
 import 'package:ludo_game/domain/game_state/local_game_controller.dart';
 import 'package:ludo_game/domain/models/game_state.dart';
 import 'package:ludo_game/domain/rules/board_map.dart';
+import 'package:ludo_game/domain/rules/game_rules.dart';
 import 'package:ludo_game/networking/protocol/messages.dart';
 import 'package:ludo_game/services/dice_service.dart';
 
@@ -55,7 +56,7 @@ void _expectConsistent(GameState state) {
 
 void main() {
   for (final count in [2, 3, 4]) {
-    test('$count-player pass-and-play games always reach a winner', () {
+    test('$count-player pass-and-play games play on until one is left', () {
       for (var seed = 0; seed < 25; seed++) {
         final messages = <ServerMessage>[];
         final controller = LocalGameController(
@@ -88,6 +89,12 @@ void main() {
           isTrue,
         );
         expect(done.finishedOrder.toSet(), hasLength(count));
+        expect(done.winnerId, done.finishedOrder.first);
+        expect(messages.whereType<PlayerWonMessage>(), hasLength(count - 1));
+        expect(messages.whereType<GameFinishedMessage>(), hasLength(1));
+        for (final (i, id) in done.finishedOrder.indexed) {
+          expect(GameRules.isWinner(done, id), i < count - 1);
+        }
         expect(done.players.map((p) => p.rank).toSet(), {
           for (var r = 1; r <= count; r++) r,
         });
